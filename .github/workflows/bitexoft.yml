@@ -18,3 +18,4 @@ jobs:
     uses: bitexoft/verify-workflow/.github/workflows/verify.yml@v1
     with:
       delivery: A1
+      cli-version: "0.5.*"

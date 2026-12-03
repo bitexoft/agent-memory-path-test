@@ -15,3 +15,19 @@ class SecretLikeValue(DomainError):
 
 class MemoryFull(DomainError):
     """The memory holds only open-order lines, so there is nothing that can be dropped for room."""
+
+
+class RateLimited(DomainError):
+    """The model asks to go slower; `retry_after` is the seconds it asked for, or None."""
+
+    def __init__(self, message: str = "", retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+class ModelTimeout(DomainError):
+    """The model did not answer in time."""
+
+
+class ModelUnavailable(DomainError):
+    """The model could not be reached or refused the call."""

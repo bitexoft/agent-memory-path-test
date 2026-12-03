@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: Shop assistant
+  version: "1.0"
+  description: >
+    An assistant that remembers a customer between messages and forgets them on request.
+    Every error is application/problem+json. No error carries the text of the exception that caused it, and a 422 does not repeat what was sent.
+    A 429 carries Retry-After in whole seconds, rounded up, when the model gave seconds.
+paths:
+  /v1/customers/{customer_id}/messages:
+    post:
+      operationId: sendMessage
+      parameters:
+        - $ref: "#/components/parameters/CustomerId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                  pattern: '\S'   # at least one character that is not a space
+      responses:
+        "200":
+          description: The assistant's answer.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reply, completed, trace]
+                properties:
+                  reply: {type: string}
+                  completed: {type: boolean}
+                  trace: {type: array, items: {type: object}}
+        "422": {$ref: "#/components/responses/Problem"}
+        "429": {$ref: "#/components/responses/Problem"}
+        "500": {$ref: "#/components/responses/Problem"}
+        "503": {$ref: "#/components/responses/Problem"}
+        "504": {$ref: "#/components/responses/Problem"}
+  /v1/customers/{customer_id}/memory:
+    get:
+      operationId: readMemory
+      parameters:
+        - $ref: "#/components/parameters/CustomerId"
+      responses:
+        "200":
+          description: What is kept about the customer; an empty list if nothing.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [facts]
+                properties:
+                  facts:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, key, value]
+                      properties:
+                        kind: {type: string, enum: [order_line, preference, delivery_note]}
+                        key: {type: string}
+                        value: {type: string}
+        "422": {$ref: "#/components/responses/Problem"}
+        "500": {$ref: "#/components/responses/Problem"}
+    delete:
+      operationId: forgetCustomer
+      parameters:
+        - $ref: "#/components/parameters/CustomerId"
+      responses:
+        "204": {description: Forgotten. No body. Forgetting twice is the same as once.}
+        "422": {$ref: "#/components/responses/Problem"}
+        "500": {$ref: "#/components/responses/Problem"}
+components:
+  parameters:
+    CustomerId:
+      name: customer_id
+      in: path
+      required: true
+      schema: {type: string, pattern: "^[A-Za-z0-9_-]{1,64}$"}
+  responses:
+    Problem:
+      description: A problem document.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status, detail]
+            properties:
+              type: {type: string}
+              title: {type: string}
+              status: {type: integer}
+              detail: {type: string}
